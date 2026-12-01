@@ -27,11 +27,13 @@ import CustomTable from "@/components/table/CustomTable";
 import { useGetAllVenueCategoryQuery } from "@/features/categoryManagement/categoryApi";
 import { useGetAllLeagueQuery } from "@/features/leagueManagement/leagueApi";
 import { useGetAllTeamQuery } from "@/features/teamManagement/teamApi";
+import { useGetRefereeQuery } from "@/features/referee/refereeApi";
 import {
   useDeleteMatchMutation,
   useGetAllMatchQuery,
   useGetMatchOverviewQuery,
   useGetMatchScheduleDatesQuery,
+  useUpdateMatchMutation,
 } from "@/features/match/matchApi";
 import { useHeaders } from "@/hooks/useHeaders";
 import { getMatchColumns } from "@/tableColumns/matchColumns";
@@ -389,10 +391,26 @@ const MatchManagement = () => {
   const { data: leagueData } = useGetAllLeagueQuery({ limit: 1000 });
   const { data: teamData } = useGetAllTeamQuery({ limit: 1000 });
   const { data: venueCategoryData } = useGetAllVenueCategoryQuery({});
+  const { data: refereeData } = useGetRefereeQuery(undefined);
+  const [updateMatch] = useUpdateMatchMutation();
+  const [updatingMatchKey, setUpdatingMatchKey] = useState<string | null>(null);
 
   const allLeagues: any[] = leagueData?.data?.result || leagueData?.data || [];
   const allTeams: any[] = teamData?.data?.result || teamData?.data || [];
   const venueList: any[] = venueCategoryData?.data || [];
+  const refereeOptions = useMemo(() => {
+    const rawRefs: any[] = refereeData?.data?.result || refereeData?.data || [];
+    return rawRefs.map((r: any) => {
+      const label =
+        r.displayName ||
+        r.userName ||
+        (r.firstName ? `${r.firstName} ${r.lastName || ""}`.trim() : r.email || "Referee");
+      return {
+        id: String(r._id || r.id),
+        label,
+      };
+    });
+  }, [refereeData]);
 
   const matchTypeOptions: OptionItem[] = [
     { label: "Type : All Matches", value: "ALL" },
@@ -610,6 +628,36 @@ const MatchManagement = () => {
   const handleAdjustConduct = (match: any) => {
     setConductTargetMatch(match);
     setIsConductModalOpen(true);
+  };
+
+  const handleQuickUpdateReferee = async (matchId: string, refereeId: string | null) => {
+    try {
+      setUpdatingMatchKey(`${matchId}:referee`);
+      await updateMatch({
+        id: matchId,
+        data: { referee: refereeId },
+      }).unwrap();
+      toast.success("Match referee updated");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to update match referee");
+    } finally {
+      setUpdatingMatchKey(null);
+    }
+  };
+
+  const handleQuickUpdatePitch = async (matchId: string, pitchId: string | null) => {
+    try {
+      setUpdatingMatchKey(`${matchId}:pitch`);
+      await updateMatch({
+        id: matchId,
+        data: { subVenue: pitchId ?? "" },
+      }).unwrap();
+      toast.success("Match pitch updated");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to update match pitch");
+    } finally {
+      setUpdatingMatchKey(null);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -946,7 +994,14 @@ const MatchManagement = () => {
               handleModifyScore,
               handleUpdateStatus,
               handleManageCleanSheet,
-              handleAdjustConduct
+              handleAdjustConduct,
+              {
+                referees: refereeOptions,
+                venues: venueList,
+                onQuickUpdateReferee: handleQuickUpdateReferee,
+                onQuickUpdatePitch: handleQuickUpdatePitch,
+                updatingMatchKey,
+              }
             )}
             data={matchesList}
             isLoading={isMatchesLoading}

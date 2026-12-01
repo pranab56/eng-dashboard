@@ -5,7 +5,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, X, RotateCcw, RefreshCw, Coins, Users, Shield, CreditCard } from "lucide-react";
+import { Search, X, RotateCcw, RefreshCw, Coins, Users, Shield, CreditCard, Star } from "lucide-react";
 import CustomPagination from "@/components/cui/CustomPagination";
 import CustomTable from "@/components/table/CustomTable";
 import { useHeaders } from "@/hooks/useHeaders";
@@ -269,6 +269,16 @@ const PlayerManagement = () => {
             />
             <span className="hidden sm:inline">Refresh</span>
           </button>
+
+          <Link href="/star-ratings">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Star className="w-3.5 h-3.5 text-amber-500" />
+              <span>Star Ratings</span>
+            </button>
+          </Link>
 
           <Link href="/player-management/player-economy">
             <button

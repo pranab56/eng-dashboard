@@ -7,6 +7,7 @@ import GeneralStateCard from "@/components/cui/GeneralStateCard";
 import TableHeader from "@/components/cui/TableHeader";
 import CustomTable from "@/components/table/CustomTable";
 import {
+  useBulkDeleteUsersMutation,
   useDeleteUserMutation,
   useGetIncompleteUsersQuery,
   useGetIncompleteUsersAnalyticsQuery,
@@ -16,10 +17,10 @@ import {
 import { useHeaders } from "@/hooks/useHeaders";
 import { getUsersColumns } from "@/tableColumns/usersColumns";
 import { TUserManagement } from "@/types/columnTypes";
-import { Check, ChevronsUpDown, Filter, RotateCcw, Search, X } from "lucide-react";
+import { Check, ChevronsUpDown, Filter, RotateCcw, Search, Trash2, X, AlertTriangle, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import UserVerificationModal from "../user-management/UserVerificationModal";
 import AssignTeamsModal from "../user-management/AssignTeamsModal";
@@ -48,6 +49,10 @@ const IncompleteAccounts = () => {
   const [editTargetUser, setEditTargetUser] = useState<TUserManagement | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
 
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<"SELECTED" | "ALL" | null>(null);
+  const [isBulkDeleting, setIsBulkDeleting] = useState<boolean>(false);
+
   const { data: incompleteData, isLoading } = useGetIncompleteUsersQuery({
     pageNumber: page,
     searchValue: searchTerm,
@@ -61,6 +66,7 @@ const IncompleteAccounts = () => {
   const [toggleStatus] = useUpdateStatusMutation();
   const [updateUserStatus, { isLoading: isUpdatingUserStatus }] = useUpdateUserStatusMutation();
   const [deleteUser] = useDeleteUserMutation();
+  const [bulkDeleteUsers] = useBulkDeleteUsersMutation();
 
   useEffect(() => {
     setHeaders({
@@ -137,6 +143,62 @@ const IncompleteAccounts = () => {
   // Table data is directly fetched and filtered server-side via API query params
   const displayTableData = rawList;
 
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, searchTerm, statusFilter]);
+
+  const visibleRowIds = useMemo(
+    () =>
+      displayTableData
+        .map((u: any) => String(u._id || u.id || ""))
+        .filter(Boolean),
+    [displayTableData]
+  );
+
+  const allVisibleSelected =
+    visibleRowIds.length > 0 &&
+    visibleRowIds.every((id: string) => selectedIds.includes(id));
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(visibleRowIds);
+    }
+  };
+
+  const toggleSelectRow = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    try {
+      setIsBulkDeleting(true);
+      const payload =
+        bulkDeleteMode === "ALL"
+          ? {
+              deleteAllIncomplete: true,
+              status: statusFilter,
+              searchTerm,
+            }
+          : { ids: selectedIds };
+
+      const res = await bulkDeleteUsers(payload).unwrap();
+      toast.success(
+        res?.message ||
+          `${res?.data?.deletedCount || 0} account(s) deleted successfully!`
+      );
+      setSelectedIds([]);
+      setBulkDeleteMode(null);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to delete selected accounts");
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+
   const handleDeleteUserClick = (id: string) => {
     const target = rawList.find((u: any) => u._id === id);
     if (target) {
@@ -199,7 +261,7 @@ const IncompleteAccounts = () => {
     url: "#",
   };
 
-  const columns = getUsersColumns(
+  const baseColumns = getUsersColumns(
     handleToggleStatus,
     handleUpdateUserStatus,
     handleDeleteUserClick,
@@ -207,6 +269,45 @@ const IncompleteAccounts = () => {
     handleAssignTeams,
     "INCOMPLETE",
     handleEditProfile
+  );
+
+  const columns = useMemo(
+    () => [
+      {
+        id: "select",
+        header: () => (
+          <div className="flex items-center justify-center">
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              onChange={toggleSelectAllVisible}
+              aria-label="Select all visible accounts"
+              className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+            />
+          </div>
+        ),
+        cell: ({ row }: any) => {
+          const id = String(row.original._id || row.original.id || "");
+          const isChecked = selectedIds.includes(id);
+          return (
+            <div
+              className="flex items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={() => toggleSelectRow(id)}
+                aria-label={`Select account ${id}`}
+                className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+              />
+            </div>
+          );
+        },
+      },
+      ...baseColumns,
+    ],
+    [baseColumns, allVisibleSelected, selectedIds]
   );
 
   return (
@@ -396,6 +497,42 @@ const IncompleteAccounts = () => {
                 Reset
               </button>
             )}
+
+            {/* Select All Toggle Button */}
+            {visibleRowIds.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleSelectAllVisible}
+                className="px-3 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+              >
+                <Check className="size-3.5" />
+                {allVisibleSelected ? "Unselect All" : "Select All"}
+              </button>
+            )}
+
+            {/* Delete Selected Button */}
+            {selectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setBulkDeleteMode("SELECTED")}
+                className="px-3 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+              >
+                <Trash2 className="size-3.5" />
+                Delete Selected ({selectedIds.length})
+              </button>
+            )}
+
+            {/* Delete All Matching Button */}
+            {totalIncomplete > 0 && (
+              <button
+                type="button"
+                onClick={() => setBulkDeleteMode("ALL")}
+                className="px-3 py-2 text-xs font-semibold text-rose-700 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200 hover:border-rose-600 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+              >
+                <Trash2 className="size-3.5" />
+                Delete All
+              </button>
+            )}
           </div>
         </div>
 
@@ -480,6 +617,57 @@ const IncompleteAccounts = () => {
             setEditTargetUser(null);
           }}
         />
+      )}
+
+      {/* Bulk Delete Confirmation Modal */}
+      {bulkDeleteMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900">
+                  {bulkDeleteMode === "ALL"
+                    ? "Delete All Matching Incomplete Accounts?"
+                    : `Delete ${selectedIds.length} Selected Account(s)?`}
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {bulkDeleteMode === "ALL"
+                    ? "This will permanently delete all incomplete/rejected accounts matching your current filter. Their emails will become free to register again. This action cannot be undone."
+                    : "This will permanently delete the selected accounts. Their emails will become free to register again. This action cannot be undone."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isBulkDeleting}
+                onClick={() => setBulkDeleteMode(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isBulkDeleting}
+                onClick={handleConfirmBulkDelete}
+                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {isBulkDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {isBulkDeleting
+                    ? "Deleting..."
+                    : bulkDeleteMode === "ALL"
+                      ? "Yes, Delete All"
+                      : "Yes, Delete Selected"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -48,13 +48,22 @@ const statusStyle = (status: string): string => {
   }
 };
 
+export interface IMatchQuickUpdateOptions {
+  referees: { id: string; label: string }[];
+  venues: any[];
+  onQuickUpdateReferee: (matchId: string, refereeId: string | null) => void;
+  onQuickUpdatePitch: (matchId: string, pitchId: string | null) => void;
+  updatingMatchKey?: string | null;
+}
+
 export const getMatchColumns = (
   onView: (match: any, initialTab?: "overview" | "events" | "actions") => void,
   onDelete: (id: string) => void,
   onModifyScore: (match: any) => void,
   onUpdateStatus?: (match: any) => void,
   onManageCleanSheet?: (match: any) => void,
-  onAdjustConduct?: (match: any) => void
+  onAdjustConduct?: (match: any) => void,
+  quickOptions?: IMatchQuickUpdateOptions
 ): ColumnDef<any>[] => [
   {
     accessorKey: "homeTeam",
@@ -148,6 +157,108 @@ export const getMatchColumns = (
           <span className="truncate max-w-[140px]" title={venue}>
             {venue}
           </span>
+        </div>
+      );
+    },
+  },
+  {
+    id: "pitch",
+    header: () => (
+      <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Pitch</div>
+    ),
+    cell: ({ row }) => {
+      const match = row.original;
+      const matchId = String(match._id || match.id || "");
+      const currentPitchId = String(
+        match.venueSubCategory?._id ||
+          match.venueSubCategory ||
+          match.pitch?._id ||
+          match.pitch ||
+          ""
+      );
+
+      const venueId = String(match.venueCategory?._id || match.venueCategory || "");
+      const venuesList = quickOptions?.venues || [];
+      const matchedVenue =
+        venuesList.find((v: any) => String(v._id) === venueId) ||
+        venuesList.find(
+          (v: any) =>
+            v.name &&
+            match.venueName &&
+            match.venueName.toLowerCase().startsWith(String(v.name).toLowerCase())
+        );
+      const pitches: any[] = matchedVenue?.subCategories || [];
+      const isUpdating = quickOptions?.updatingMatchKey === `${matchId}:pitch`;
+
+      if (!quickOptions) {
+        return (
+          <span className="text-xs text-slate-600">
+            {match.venueSubCategory?.name || "Unassigned"}
+          </span>
+        );
+      }
+
+      return (
+        <div onClick={(e) => e.stopPropagation()}>
+          <select
+            value={currentPitchId}
+            disabled={isUpdating || pitches.length === 0}
+            onChange={(e) =>
+              quickOptions.onQuickUpdatePitch(matchId, e.target.value || null)
+            }
+            aria-label="Select match pitch"
+            className="h-7 max-w-[135px] px-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 disabled:opacity-50 cursor-pointer"
+          >
+            <option value="">
+              {pitches.length === 0 ? "No pitches" : "Unassigned"}
+            </option>
+            {pitches.map((p: any) => (
+              <option key={String(p._id)} value={String(p._id)}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      );
+    },
+  },
+  {
+    id: "referee",
+    header: () => (
+      <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Referee</div>
+    ),
+    cell: ({ row }) => {
+      const match = row.original;
+      const matchId = String(match._id || match.id || "");
+      const currentRefId = String(match.referee?._id || match.referee || "");
+      const refereesList = quickOptions?.referees || [];
+      const isUpdating = quickOptions?.updatingMatchKey === `${matchId}:referee`;
+
+      if (!quickOptions) {
+        const refName = match.referee?.firstName
+          ? `${match.referee.firstName} ${match.referee.lastName || ""}`.trim()
+          : match.referee?.userName || "Unassigned";
+        return <span className="text-xs text-slate-600">{refName}</span>;
+      }
+
+      return (
+        <div onClick={(e) => e.stopPropagation()}>
+          <select
+            value={currentRefId}
+            disabled={isUpdating}
+            onChange={(e) =>
+              quickOptions.onQuickUpdateReferee(matchId, e.target.value || null)
+            }
+            aria-label="Select match referee"
+            className="h-7 max-w-[145px] px-2 text-xs rounded-md border border-slate-200 bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 disabled:opacity-50 cursor-pointer"
+          >
+            <option value="">Unassigned</option>
+            {refereesList.map((ref) => (
+              <option key={ref.id} value={ref.id}>
+                {ref.label}
+              </option>
+            ))}
+          </select>
         </div>
       );
     },

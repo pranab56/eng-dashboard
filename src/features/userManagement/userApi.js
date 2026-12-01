@@ -158,6 +158,15 @@ export const userApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["user", "player", "team"],
     }),
+
+    bulkDeleteUsers: builder.mutation({
+      query: (data) => ({
+        url: `/user-management/bulk-delete`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["user", "player", "overview"],
+    }),
   }),
 });
 
@@ -172,6 +181,7 @@ export const {
   useUpdateJerseyNumberMutation,
   useUpdateStatusMutation,
   useDeleteUserMutation,
+  useBulkDeleteUsersMutation,
   useUpdateUserStatusMutation,
   useGetUserAnalyticsQuery,
   useUpdateUserProfileByAdminMutation,

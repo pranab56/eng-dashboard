@@ -120,6 +120,13 @@ export const AVAILABLE_PERMISSIONS: IPermissionOption[] = [
     description: "Manage players, registrations, stats, and economy",
   },
   {
+    key: "STAR_RATING",
+    label: "Star Ratings",
+    route: "/star-ratings",
+    category: "Clubs & Players",
+    description: "Configure ENG Coins thresholds for 1 to 5 star player ratings",
+  },
+  {
     key: "PARENT_MANAGEMENT",
     label: "Parent Management",
     route: "/parent-management",

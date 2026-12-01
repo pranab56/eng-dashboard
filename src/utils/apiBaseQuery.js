@@ -201,5 +201,6 @@ export const baseApi = createApi({
     "quiz",
     "scorePrediction",
     "banner",
+    "starRating",
   ],
 });

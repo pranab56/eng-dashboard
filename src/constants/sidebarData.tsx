@@ -36,6 +36,7 @@ import {
   User,
   FileText,
   Compass,
+  Star,
 } from "lucide-react";
 
 /**
@@ -315,6 +316,14 @@ export const sidebarSections: TSidebarSection[] = [
         label: "/player-management",
         requiredPermission: "PLAYER_MANAGEMENT",
         allowedRoles: ["SUPER_ADMIN", "ADMIN", "MANAGER"],
+      },
+      {
+        id: 75,
+        icon: Star,
+        title: "Star Ratings",
+        label: "/star-ratings",
+        requiredPermission: "STAR_RATING",
+        allowedRoles: ["SUPER_ADMIN", "ADMIN"],
       },
       {
         id: 71,
