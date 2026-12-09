@@ -29,6 +29,7 @@ import { useHeaders } from "@/hooks/useHeaders";
 import { getLeagueColumns } from "@/tableColumns/leagueColumns";
 import DeleteConfirmModal from "../match-management/DeleteConfirmModal";
 import LeagueViewModal from "./LeagueViewModal";
+import AwardTrophiesConfirmModal from "./AwardTrophiesConfirmModal";
 import { useGetAllAgeGroupQuery } from "@/features/categoryManagement/categoryApi";
 import { AgeGroupSelectDropdown } from "@/components/dropdowns/AgeGroupSelectDropdown";
 
@@ -74,6 +75,9 @@ const LeagueManagement = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const [awardLeague, setAwardLeague] = useState<any>(null);
+  const [isAwardModalOpen, setIsAwardModalOpen] = useState(false);
+
   useEffect(() => {
     setHeaders({
       title: "League Registry",
@@ -116,6 +120,11 @@ const LeagueManagement = () => {
   const handleDelete = (id: string) => {
     setDeletingId(id);
     setIsDeleteModalOpen(true);
+  };
+
+  const handleOpenAwardModal = (league: any) => {
+    setAwardLeague(league);
+    setIsAwardModalOpen(true);
   };
 
   const handleConfirmDelete = async () => {
@@ -490,7 +499,7 @@ const LeagueManagement = () => {
         {/* Table View */}
         <div className="overflow-x-auto">
           <CustomTable<any>
-            columns={getLeagueColumns(handleView, handleDelete)}
+            columns={getLeagueColumns(handleView, handleDelete, handleOpenAwardModal)}
             data={rawLeagues}
             isLoading={isLoading}
           />
@@ -558,6 +567,16 @@ const LeagueManagement = () => {
         isLoading={isDeleting}
         title="Delete League Season"
         description="Are you sure you want to delete this league? All associated teams, fixtures, and competition records will be permanently removed. This action cannot be undone."
+      />
+
+      {/* Award League Trophies Modal */}
+      <AwardTrophiesConfirmModal
+        isOpen={isAwardModalOpen}
+        onClose={() => {
+          setIsAwardModalOpen(false);
+          setAwardLeague(null);
+        }}
+        league={awardLeague}
       />
     </div>
   );

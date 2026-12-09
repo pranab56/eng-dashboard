@@ -326,6 +326,22 @@ export const sidebarSections: TSidebarSection[] = [
         allowedRoles: ["SUPER_ADMIN", "ADMIN"],
       },
       {
+        id: 76,
+        icon: ShieldCheck,
+        title: "Stories & Highlights",
+        label: "/media-moderation",
+        requiredPermission: "MEDIA_MODERATION",
+        allowedRoles: ["SUPER_ADMIN", "ADMIN"],
+      },
+      {
+        id: 77,
+        icon: FileText,
+        title: "Safeguarding Logs",
+        label: "/safeguarding-logs",
+        requiredPermission: "SAFEGUARDING_LOGS",
+        allowedRoles: ["SUPER_ADMIN", "ADMIN"],
+      },
+      {
         id: 71,
         icon: UsersRound,
         title: "Parent Management",

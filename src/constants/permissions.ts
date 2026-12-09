@@ -127,6 +127,20 @@ export const AVAILABLE_PERMISSIONS: IPermissionOption[] = [
     description: "Configure ENG Coins thresholds for 1 to 5 star player ratings",
   },
   {
+    key: "MEDIA_MODERATION",
+    label: "Stories & Highlights",
+    route: "/media-moderation",
+    category: "Clubs & Players",
+    description: "Approve or decline stories, parent highlights & review reports",
+  },
+  {
+    key: "SAFEGUARDING_LOGS",
+    label: "Safeguarding Logs",
+    route: "/safeguarding-logs",
+    category: "Clubs & Players",
+    description: "View audit trail for consents, approvals, awards & reports",
+  },
+  {
     key: "PARENT_MANAGEMENT",
     label: "Parent Management",
     route: "/parent-management",

@@ -1,5 +1,6 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { FiEdit, FiEye, FiTrash2 } from "react-icons/fi";
+import { Trophy } from "lucide-react";
 import Link from "next/link";
 import dayjs from "dayjs";
 
@@ -35,7 +36,8 @@ const getStatusBadge = (status: string) => {
 
 export const getLeagueColumns = (
   onView: (league: any) => void,
-  onDelete: (id: string) => void
+  onDelete: (id: string) => void,
+  onAwardTrophies?: (league: any) => void
 ): ColumnDef<any>[] => [
   {
     accessorKey: "leagueName",
@@ -151,6 +153,17 @@ export const getLeagueColumns = (
     ),
     cell: ({ row }) => (
       <div className="flex items-center justify-end gap-1.5">
+        {onAwardTrophies && (
+          <button
+            type="button"
+            onClick={() => onAwardTrophies(row.original)}
+            className="flex items-center justify-center h-8 w-8 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-600 hover:text-amber-800 border border-amber-200/80 transition-colors cursor-pointer"
+            title="Award League Trophies"
+            aria-label="Award League Trophies"
+          >
+            <Trophy className="size-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onView(row.original)}

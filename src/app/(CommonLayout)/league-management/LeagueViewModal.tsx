@@ -8,6 +8,7 @@ import { Clock, X, Trophy, Copy, Check } from "lucide-react";
 import { FiEdit } from "react-icons/fi";
 import Link from "next/link";
 import { toast } from "sonner";
+import AwardTrophiesConfirmModal from "./AwardTrophiesConfirmModal";
 
 interface LeagueViewModalProps {
   league: any;
@@ -47,6 +48,7 @@ const getStatusBadge = (status: string) => {
 
 const LeagueViewModal = ({ league, isOpen, onClose }: LeagueViewModalProps) => {
   const [isCopied, setIsCopied] = useState(false);
+  const [isAwardModalOpen, setIsAwardModalOpen] = useState(false);
 
   if (!league) return null;
 
@@ -78,7 +80,7 @@ const LeagueViewModal = ({ league, isOpen, onClose }: LeagueViewModalProps) => {
 
   const { label, dotColor, badgeStyle } = getStatusBadge(league.status);
 
-  const handleCopyId = async () => {
+  const handleCopyId = async (e?: React.MouseEvent<HTMLButtonElement>) => {
     if (!league._id) return;
     let success = false;
     try {
@@ -90,17 +92,19 @@ const LeagueViewModal = ({ league, isOpen, onClose }: LeagueViewModalProps) => {
       }
     } catch {
       try {
+        const container = e?.currentTarget?.parentElement || document.body;
         const textarea = document.createElement("textarea");
         textarea.value = league._id;
         textarea.style.position = "fixed";
-        textarea.style.left = "-9999px";
-        textarea.style.top = "-9999px";
+        textarea.style.opacity = "0";
+        textarea.style.pointerEvents = "none";
         textarea.setAttribute("readonly", "");
-        document.body.appendChild(textarea);
+        container.appendChild(textarea);
+        textarea.focus();
         textarea.select();
         textarea.setSelectionRange(0, textarea.value.length);
         success = document.execCommand("copy");
-        document.body.removeChild(textarea);
+        container.removeChild(textarea);
       } catch {
         success = false;
       }
@@ -259,14 +263,25 @@ const LeagueViewModal = ({ league, isOpen, onClose }: LeagueViewModalProps) => {
 
         {/* Footer Actions */}
         <div className="px-6 py-3.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between gap-3">
-          <Link
-            href={`/league-management/create-league?id=${league._id}`}
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
-          >
-            <FiEdit className="w-3.5 h-3.5" />
-            <span>Edit League Season</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/league-management/create-league?id=${league._id}`}
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs cursor-pointer"
+            >
+              <FiEdit className="w-3.5 h-3.5" />
+              <span>Edit League Season</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsAwardModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition-colors shadow-2xs cursor-pointer"
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              <span>Award League Trophies</span>
+            </button>
+          </div>
 
           <button
             type="button"
@@ -277,6 +292,12 @@ const LeagueViewModal = ({ league, isOpen, onClose }: LeagueViewModalProps) => {
           </button>
         </div>
       </DialogContent>
+
+      <AwardTrophiesConfirmModal
+        isOpen={isAwardModalOpen}
+        onClose={() => setIsAwardModalOpen(false)}
+        league={league}
+      />
     </Dialog>
   );
 };
