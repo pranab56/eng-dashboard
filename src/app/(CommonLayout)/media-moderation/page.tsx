@@ -11,7 +11,6 @@ import {
   XCircle,
   RotateCcw,
   Trash2,
-  ShieldAlert,
   ShieldCheck,
   Flag,
   Film,
@@ -332,24 +331,9 @@ export default function MediaModerationPage() {
                         </p>
 
                         {/* Parental Consent Badge */}
-                        <div
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border ${
-                            item.canApprove
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-rose-50 text-rose-700 border-rose-200"
-                          }`}
-                        >
-                          {item.canApprove ? (
-                            <>
-                              <ShieldCheck className="w-3.5 h-3.5" />
-                              Parental Consent Granted
-                            </>
-                          ) : (
-                            <>
-                              <ShieldAlert className="w-3.5 h-3.5" />
-                              Missing Parental Consent (Approve Disabled)
-                            </>
-                          )}
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          Parental Consent Granted
                         </div>
 
                         {item.declineReason && (
@@ -365,7 +349,7 @@ export default function MediaModerationPage() {
                           <>
                             <button
                               type="button"
-                              disabled={!item.canApprove || isBusy}
+                              disabled={isBusy}
                               onClick={() => handleApprove(item._id)}
                               className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >

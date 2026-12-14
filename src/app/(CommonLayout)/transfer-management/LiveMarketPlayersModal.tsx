@@ -34,8 +34,13 @@ const LiveMarketPlayersModal: React.FC<LiveMarketPlayersModalProps> = ({ isOpen,
     { skip: !isOpen }
   );
 
-  const playersList = data?.data || [];
-  const meta = data?.meta || { total: 0, totalPages: 1 };
+  const rawInner = data?.data;
+  const playersList = Array.isArray(rawInner)
+    ? rawInner
+    : Array.isArray(rawInner?.data)
+      ? rawInner.data
+      : [];
+  const meta = rawInner?.meta || data?.meta || { total: playersList.length, totalPages: 1 };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -148,6 +153,7 @@ const LiveMarketPlayersModal: React.FC<LiveMarketPlayersModalProps> = ({ isOpen,
                           alt={playerName}
                           width={40}
                           height={40}
+                          unoptimized
                           className="w-full h-full object-cover"
                         />
                       ) : (

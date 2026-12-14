@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { getSocket } from "@/utils/socket";
 import {
@@ -39,7 +39,11 @@ export default function NotificationDropdown() {
   const [activeTab, setActiveTab] = useState<"ALL" | "UNREAD">("ALL");
 
   // Fetch unread count for badge
-  const { data: unreadData, refetch: refetchUnread } = useNotificationUnReadCountQuery(undefined, {
+  const {
+    data: unreadData,
+    isUninitialized: isUnreadUninitialized,
+    refetch: refetchUnread,
+  } = useNotificationUnReadCountQuery(undefined, {
     pollingInterval: 30000,
   });
   const unreadCount = unreadData?.data?.unreadCount || 0;
@@ -49,8 +53,16 @@ export default function NotificationDropdown() {
     data: notificationRes,
     isLoading,
     isFetching,
+    isUninitialized,
     refetch,
   } = useGetAllNotificationsQuery({ page: 1, limit: 15 }, { skip: !isOpen });
+
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+  const isUninitializedRef = useRef(isUninitialized);
+  isUninitializedRef.current = isUninitialized;
+  const isUnreadUninitializedRef = useRef(isUnreadUninitialized);
+  isUnreadUninitializedRef.current = isUnreadUninitialized;
 
   // Real-time socket notification listener with auth
   useEffect(() => {
@@ -58,8 +70,12 @@ export default function NotificationDropdown() {
     const socket = getSocket();
 
     const handleNewNotification = (data: any) => {
-      refetch();
-      refetchUnread();
+      if (isOpenRef.current && !isUninitializedRef.current) {
+        refetch();
+      }
+      if (!isUnreadUninitializedRef.current) {
+        refetchUnread();
+      }
       const title = data?.title || "New Notification";
       const description =
         data?.message || data?.body || data?.description || "You have received a new notification.";

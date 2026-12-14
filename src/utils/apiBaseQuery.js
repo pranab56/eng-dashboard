@@ -1,7 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { baseURL } from "./BaseURL";
 import { logout, setTokens } from "../features/auth/authSlice";
-import { removeAuthCookie, setAuthCookie } from "../app/actions/auth";
+import { getRefreshToken, removeAuthCookie, setAuthCookie } from "../app/actions/auth";
 
 const getCookieValue = (name) => {
   if (typeof window === "undefined" || !document.cookie) return null;
@@ -60,7 +60,9 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
     let refreshToken = state.auth ? state.auth.refreshToken : null;
     if (!refreshToken && typeof window !== "undefined") {
       refreshToken =
-        getCookieValue("alexandertel-admin-refresh-token") || localStorage.getItem("refreshToken");
+        getCookieValue("alexandertel-admin-refresh-token") ||
+        localStorage.getItem("refreshToken") ||
+        (await getRefreshToken());
     }
 
     if (!refreshToken) {
@@ -114,6 +116,10 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
             );
 
             if (typeof window !== "undefined") {
+              localStorage.setItem("accessToken", newAccessToken);
+              if (newRefreshToken) {
+                localStorage.setItem("refreshToken", newRefreshToken);
+              }
               await setAuthCookie(newAccessToken, newRefreshToken);
             }
 
