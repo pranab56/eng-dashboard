@@ -5,6 +5,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useHeaders } from "@/hooks/useHeaders";
 import { myFetch } from "@/utils/myFetch";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import dayjs from "dayjs";
 import {
@@ -462,37 +469,45 @@ export default function TrophiesAwardsPage() {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Metal
                 </label>
-                <select
+                <Select
                   value={form.metal}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setForm({
                       ...form,
-                      metal: e.target.value as "gold" | "silver",
+                      metal: val as "gold" | "silver",
                     })
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
                 >
-                  <option value="gold">Gold</option>
-                  <option value="silver">Silver</option>
-                </select>
+                  <SelectTrigger className="w-full h-9 text-xs bg-white border-slate-200">
+                    <SelectValue placeholder="Select metal" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="gold">Gold</SelectItem>
+                    <SelectItem value="silver">Silver</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
                   Category
                 </label>
-                <select
+                <Select
                   value={form.category}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setForm({
                       ...form,
-                      category: e.target.value as "title" | "award",
+                      category: val as "title" | "award",
                     })
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
                 >
-                  <option value="award">Award</option>
-                  <option value="title">Title</option>
-                </select>
+                  <SelectTrigger className="w-full h-9 text-xs bg-white border-slate-200">
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="award">Award</SelectItem>
+                    <SelectItem value="title">Title</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -501,19 +516,23 @@ export default function TrophiesAwardsPage() {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Icon Style
                 </label>
-                <select
+                <Select
                   value={form.iconKey}
-                  onChange={(e) =>
-                    setForm({ ...form, iconKey: e.target.value as any })
+                  onValueChange={(val) =>
+                    setForm({ ...form, iconKey: val as any })
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
                 >
-                  {ICON_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full h-9 text-xs bg-white border-slate-200">
+                    <SelectValue placeholder="Select icon" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    {ICON_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
