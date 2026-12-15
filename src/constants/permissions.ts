@@ -141,6 +141,13 @@ export const AVAILABLE_PERMISSIONS: IPermissionOption[] = [
     description: "View audit trail for consents, approvals, awards & reports",
   },
   {
+    key: "TROPHIES_AWARDS",
+    label: "Trophies & Awards",
+    route: "/trophies-awards",
+    category: "Clubs & Players",
+    description: "Create custom player awards, manage trophy types & undo awards",
+  },
+  {
     key: "PARENT_MANAGEMENT",
     label: "Parent Management",
     route: "/parent-management",

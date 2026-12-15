@@ -342,6 +342,14 @@ export const sidebarSections: TSidebarSection[] = [
         allowedRoles: ["SUPER_ADMIN", "ADMIN"],
       },
       {
+        id: 78,
+        icon: Trophy,
+        title: "Trophies & Awards",
+        label: "/trophies-awards",
+        requiredPermission: "TROPHIES_AWARDS",
+        allowedRoles: ["SUPER_ADMIN", "ADMIN"],
+      },
+      {
         id: 71,
         icon: UsersRound,
         title: "Parent Management",
