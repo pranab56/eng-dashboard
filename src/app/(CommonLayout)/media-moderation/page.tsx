@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useHeaders } from "@/hooks/useHeaders";
 import { myFetch } from "@/utils/myFetch";
 import { toast } from "sonner";
@@ -282,13 +283,15 @@ export default function MediaModerationPage() {
                           controls
                           className="w-full h-full object-contain"
                         />
-                      ) : (
-                        <img
+                      ) : item.url ? (
+                        <Image
                           src={item.url}
                           alt={item.title || "Story media"}
-                          className="w-full h-full object-contain"
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className="object-contain"
                         />
-                      )}
+                      ) : null}
                       <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/75 text-white">
                         {item.mediaType === "video" ? (
                           <Film className="w-3 h-3 text-amber-400" />
