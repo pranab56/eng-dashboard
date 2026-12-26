@@ -62,6 +62,9 @@ export default function TrophiesAwardsPage() {
   // Manual Award to Player modal state
   const [isAwardPlayerOpen, setIsAwardPlayerOpen] = useState(false);
   const [playerSearch, setPlayerSearch] = useState("");
+  const [playerPage, setPlayerPage] = useState(1);
+  const [playerTotalPage, setPlayerTotalPage] = useState(1);
+  const [playerTotal, setPlayerTotal] = useState(0);
   const [players, setPlayers] = useState<any[]>([]);
   const [loadingPlayers, setLoadingPlayers] = useState(false);
   const [awardingPlayer, setAwardingPlayer] = useState(false);
@@ -203,17 +206,24 @@ export default function TrophiesAwardsPage() {
     }
   };
 
-  const fetchPlayers = useCallback(async (search = "") => {
+  const fetchPlayers = useCallback(async (search = "", page = 1) => {
     setLoadingPlayers(true);
     try {
-      const qs = new URLSearchParams({ limit: "30" });
+      const qs = new URLSearchParams({ limit: "20", page: String(page) });
       if (search.trim()) qs.set("searchTerm", search.trim());
       const res = await myFetch(`/player?${qs.toString()}`);
       if (res?.success) {
         const list = Array.isArray(res.data)
           ? res.data
           : res.data?.players || res.data?.result || res.data?.data || [];
-        setPlayers(list);
+        const pag = res.data?.pagination || res.pagination || {};
+        setPlayers((prev) => {
+          if (page <= 1) return list;
+          const seen = new Set(prev.map((p: any) => p._id));
+          return [...prev, ...list.filter((p: any) => !seen.has(p._id))];
+        });
+        setPlayerTotal(Number(pag.total) || list.length);
+        setPlayerTotalPage(Math.max(1, Number(pag.totalPage) || 1));
       }
     } catch {
       // ignore search errors
@@ -225,10 +235,10 @@ export default function TrophiesAwardsPage() {
   useEffect(() => {
     if (!isAwardPlayerOpen) return;
     const t = setTimeout(() => {
-      fetchPlayers(playerSearch);
+      fetchPlayers(playerSearch, playerPage);
     }, 250);
     return () => clearTimeout(t);
-  }, [isAwardPlayerOpen, playerSearch, fetchPlayers]);
+  }, [isAwardPlayerOpen, playerSearch, playerPage, fetchPlayers]);
 
   const openAwardPlayerModal = () => {
     const activeTypes = types.filter((t) => t.isActive !== false);
@@ -240,6 +250,7 @@ export default function TrophiesAwardsPage() {
       coins: firstType?.defaultCoins ?? 25000,
     });
     setPlayerSearch("");
+    setPlayerPage(1);
     setIsAwardPlayerOpen(true);
   };
 
@@ -594,13 +605,28 @@ export default function TrophiesAwardsPage() {
                     <input
                       type="text"
                       value={playerSearch}
-                      onChange={(e) => setPlayerSearch(e.target.value)}
+                      onChange={(e) => {
+                        setPlayerSearch(e.target.value);
+                        setPlayerPage(1);
+                      }}
                       placeholder="Search player by name..."
                       className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
-                  <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50/40">
-                    {loadingPlayers ? (
+                  <div
+                    onScroll={(e) => {
+                      const el = e.currentTarget;
+                      if (
+                        !loadingPlayers &&
+                        playerPage < playerTotalPage &&
+                        el.scrollTop + el.clientHeight >= el.scrollHeight - 24
+                      ) {
+                        setPlayerPage((p) => p + 1);
+                      }
+                    }}
+                    className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50/40"
+                  >
+                    {loadingPlayers && playerPage === 1 ? (
                       <div className="py-4 text-center text-slate-400">
                         Loading players...
                       </div>
@@ -609,44 +635,56 @@ export default function TrophiesAwardsPage() {
                         No players found
                       </div>
                     ) : (
-                      players.map((p: any) => {
-                        const name =
-                          `${p.firstName || ""} ${p.lastName || ""}`.trim() ||
-                          p.userName ||
-                          "Player";
-                        const meta = [p.ageGroup, p.selectTeam?.teamName]
-                          .filter(Boolean)
-                          .join(" · ");
-                        return (
-                          <button
-                            key={p._id}
-                            type="button"
-                            onClick={() =>
-                              setAwardForm((prev) => ({
-                                ...prev,
-                                playerId: p._id,
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-left hover:bg-amber-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-semibold text-slate-800 truncate">
-                                {name}
-                              </div>
-                              {meta && (
-                                <div className="text-[11px] text-slate-500 truncate">
-                                  {meta}
+                      <>
+                        {players.map((p: any) => {
+                          const name =
+                            `${p.firstName || ""} ${p.lastName || ""}`.trim() ||
+                            p.userName ||
+                            "Player";
+                          const meta = [p.ageGroup, p.selectTeam?.teamName]
+                            .filter(Boolean)
+                            .join(" · ");
+                          return (
+                            <button
+                              key={p._id}
+                              type="button"
+                              onClick={() =>
+                                setAwardForm((prev) => ({
+                                  ...prev,
+                                  playerId: p._id,
+                                }))
+                              }
+                              className="w-full px-3 py-2 text-left hover:bg-amber-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="font-semibold text-slate-800 truncate">
+                                  {name}
                                 </div>
-                              )}
-                            </div>
-                            <span className="text-[11px] font-semibold text-amber-700 shrink-0">
-                              Select
-                            </span>
-                          </button>
-                        );
-                      })
+                                {meta && (
+                                  <div className="text-[11px] text-slate-500 truncate">
+                                    {meta}
+                                  </div>
+                                )}
+                              </div>
+                              <span className="text-[11px] font-semibold text-amber-700 shrink-0">
+                                Select
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {loadingPlayers && playerPage > 1 && (
+                          <div className="py-2 text-center text-[11px] text-slate-400">
+                            Loading more...
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
+                  {playerTotal > 0 && (
+                    <div className="text-[11px] text-slate-400 text-right">
+                      Showing {players.length} of {playerTotal} players
+                    </div>
+                  )}
                 </div>
               )}
             </div>
