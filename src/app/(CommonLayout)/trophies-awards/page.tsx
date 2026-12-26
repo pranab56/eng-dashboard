@@ -24,6 +24,8 @@ import {
   Award,
   Coins,
   X,
+  UserPlus,
+  Search,
 } from "lucide-react";
 
 const ICON_OPTIONS = [
@@ -56,6 +58,19 @@ export default function TrophiesAwardsPage() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Manual Award to Player modal state
+  const [isAwardPlayerOpen, setIsAwardPlayerOpen] = useState(false);
+  const [playerSearch, setPlayerSearch] = useState("");
+  const [players, setPlayers] = useState<any[]>([]);
+  const [loadingPlayers, setLoadingPlayers] = useState(false);
+  const [awardingPlayer, setAwardingPlayer] = useState(false);
+  const [awardForm, setAwardForm] = useState({
+    playerId: "",
+    trophyKey: "",
+    eventName: "",
+    coins: 25000,
+  });
 
   useEffect(() => {
     setHeaders({
@@ -188,6 +203,85 @@ export default function TrophiesAwardsPage() {
     }
   };
 
+  const fetchPlayers = useCallback(async (search = "") => {
+    setLoadingPlayers(true);
+    try {
+      const qs = new URLSearchParams({ limit: "30" });
+      if (search.trim()) qs.set("searchTerm", search.trim());
+      const res = await myFetch(`/player?${qs.toString()}`);
+      if (res?.success) {
+        setPlayers(Array.isArray(res.data) ? res.data : res.data?.data || []);
+      }
+    } catch {
+      // ignore search errors
+    } finally {
+      setLoadingPlayers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAwardPlayerOpen) return;
+    const t = setTimeout(() => {
+      fetchPlayers(playerSearch);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [isAwardPlayerOpen, playerSearch, fetchPlayers]);
+
+  const openAwardPlayerModal = () => {
+    const activeTypes = types.filter((t) => t.isActive !== false);
+    const firstType = activeTypes[0] || types[0];
+    setAwardForm({
+      playerId: "",
+      trophyKey: firstType?.key || "",
+      eventName: "",
+      coins: firstType?.defaultCoins ?? 25000,
+    });
+    setPlayerSearch("");
+    setIsAwardPlayerOpen(true);
+  };
+
+  const handleAwardToPlayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!awardForm.playerId) {
+      toast.error("Please select a player");
+      return;
+    }
+    if (!awardForm.trophyKey) {
+      toast.error("Please select an award type");
+      return;
+    }
+    setAwardingPlayer(true);
+    try {
+      const res = await myFetch("/trophy-room/admin/award", {
+        method: "POST",
+        body: {
+          playerIds: [awardForm.playerId],
+          trophyKey: awardForm.trophyKey,
+          eventName: awardForm.eventName.trim() || undefined,
+          coins: Number(awardForm.coins) || 0,
+        },
+      });
+      if (res?.success) {
+        const awardedCount = res.data?.awarded?.length || 0;
+        if (awardedCount > 0) {
+          toast.success("Award added to player's profile!");
+          setIsAwardPlayerOpen(false);
+          setActiveTab("awards");
+          fetchAwards();
+        } else {
+          const reason = res.data?.skipped?.[0]?.reason || "Could not award player";
+          toast.error(reason);
+        }
+      } else {
+        toast.error(res?.message || "Failed to award player");
+      }
+    } catch {
+      toast.error("Failed to award player");
+    } finally {
+      setAwardingPlayer(false);
+    }
+  };
+
   const handleUndoAward = async (awardId: string) => {
     const reason = window.prompt("Reason for reversing this award:") ?? "";
     setBusyId(awardId);
@@ -253,6 +347,14 @@ export default function TrophiesAwardsPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
+          </button>
+          <button
+            type="button"
+            onClick={openAwardPlayerModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            Award to Player
           </button>
           {activeTab === "types" && (
             <button
@@ -429,6 +531,157 @@ export default function TrophiesAwardsPage() {
           </table>
         </div>
       )}
+
+      {/* Manual Award to Player Modal */}
+      <Dialog open={isAwardPlayerOpen} onOpenChange={setIsAwardPlayerOpen}>
+        <DialogContent className="max-w-md bg-white p-6 rounded-2xl">
+          <div className="flex items-center justify-between mb-4">
+            <DialogTitle className="text-lg font-bold text-slate-900">
+              Award to Player Profile
+            </DialogTitle>
+            <button
+              type="button"
+              onClick={() => setIsAwardPlayerOpen(false)}
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleAwardToPlayer} className="space-y-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Search Player *
+              </label>
+              <div className="relative mb-2">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={playerSearch}
+                  onChange={(e) => setPlayerSearch(e.target.value)}
+                  placeholder="Type player name..."
+                  className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+              <Select
+                value={awardForm.playerId}
+                onValueChange={(val) =>
+                  setAwardForm((prev) => ({ ...prev, playerId: val }))
+                }
+              >
+                <SelectTrigger className="w-full h-9 rounded-lg border border-slate-200 bg-white text-xs text-slate-900">
+                  <SelectValue
+                    placeholder={
+                      loadingPlayers ? "Loading players..." : "Select a player"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 bg-white border-slate-200">
+                  {players.map((p: any) => {
+                    const name =
+                      `${p.firstName || ""} ${p.lastName || ""}`.trim() ||
+                      p.userName ||
+                      "Player";
+                    const team = p.selectTeam?.teamName || "";
+                    const label = [name, p.ageGroup, team]
+                      .filter(Boolean)
+                      .join(" · ");
+                    return (
+                      <SelectItem key={p._id} value={p._id}>
+                        {label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Award Type *
+              </label>
+              <Select
+                value={awardForm.trophyKey}
+                onValueChange={(val) => {
+                  const found = types.find((t) => t.key === val);
+                  setAwardForm((prev) => ({
+                    ...prev,
+                    trophyKey: val,
+                    coins: found?.defaultCoins ?? prev.coins,
+                  }));
+                }}
+              >
+                <SelectTrigger className="w-full h-9 rounded-lg border border-slate-200 bg-white text-xs text-slate-900">
+                  <SelectValue placeholder="Select award type" />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 bg-white border-slate-200">
+                  {types
+                    .filter((t) => t.isActive !== false)
+                    .map((t) => (
+                      <SelectItem key={t.key} value={t.key}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Event / Week Label
+                </label>
+                <input
+                  type="text"
+                  value={awardForm.eventName}
+                  onChange={(e) =>
+                    setAwardForm((prev) => ({
+                      ...prev,
+                      eventName: e.target.value,
+                    }))
+                  }
+                  placeholder="e.g. Week 12 · Dec 2026"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Coins
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={awardForm.coins}
+                  onChange={(e) =>
+                    setAwardForm((prev) => ({
+                      ...prev,
+                      coins: Math.max(0, Number(e.target.value) || 0),
+                    }))
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsAwardPlayerOpen(false)}
+                className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={awardingPlayer}
+                className="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              >
+                {awardingPlayer ? "Awarding..." : "Give Award"}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Create / Edit Award Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
