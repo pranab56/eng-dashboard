@@ -154,9 +154,9 @@ export const getTransferColumns = ({
           <span className="font-medium text-slate-700 text-[11px]">
             {type ? type.replace(/_/g, " ") : "Standard"}
           </span>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-amber-700 font-semibold">
             {fee !== undefined && fee !== null && fee > 0
-              ? `$${fee.toLocaleString()}`
+              ? `${fee.toLocaleString()} Coins`
               : "Free Transfer"}
           </span>
         </div>

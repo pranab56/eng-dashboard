@@ -230,9 +230,9 @@ const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                 <div className="flex items-center gap-1.5">
                   <DollarSign className="w-3.5 h-3.5 text-slate-400" />
                   <span className="text-slate-400">Fee:</span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-amber-700">
                     {transfer.transferFee > 0
-                      ? `$${transfer.transferFee.toLocaleString()}`
+                      ? `${transfer.transferFee.toLocaleString()} Coins`
                       : "Free Transfer"}
                   </span>
                 </div>
